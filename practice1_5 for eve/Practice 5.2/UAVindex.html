@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Дашборд парку БПЛА</title>
+    
+    <!-- Підключення Bootstrap (для базової сітки та класів) --><link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    />
+    
+    <!-- Підключення Chart.js --><script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- ОНОВЛЕНІ СТИЛІ (Військова/Аналітична палітра з об'ємними елементами) --><style>
+      /* --- КОЛЬОРИ ПАЛІТРИ ---
+        #2E372E - Темний оливковий (фон)
+        #A9A9A9 - Світло-сірий (текст)
+        #6B8E23 - Оливковий драб (акцент)
+        #4D584D - Хаки (фон контейнерів/карток)
+        #7C8D7B - Світлий хаки (hover)
+      */
+      
+      /* Загальний стиль сторінки */
+      body {
+          font-family: 'Inter', sans-serif;
+          background-color: #2E372E; 
+          margin: 0;
+          padding: 0;
+          color: #A9A9A9; 
+      }
+
+      /* Контейнер */
+      .container {
+         padding: 20px;
+         background-color: #4D584D; 
+         border-radius: 10px;
+         box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+         margin-top: 30px;
+      }
+
+      /* Головний Заголовок */
+      h1 {
+          text-align: center;
+          color: #6B8E23; 
+          margin-bottom: 30px;
+          font-weight: 900; /* Зроблено жирнішим */
+          font-size: 2.8rem; /* Збільшено розмір */
+          padding-bottom: 10px;
+          border-bottom: 2px solid #3A443F; 
+      }
+
+      /* Підзаголовки секцій */
+      h2 {
+          margin-top: 40px;
+          color: #A9A9A9;
+          text-align: center; 
+          font-weight: 800; /* Зроблено жирнішим */
+          font-size: 2rem; /* Збільшено розмір */
+      }
+
+      /* Стиль таблиці */
+      .table {
+          margin-top: 20px;
+          border-collapse: collapse;
+          width: 100%;
+          border-radius: 8px;
+          overflow: hidden;
+      }
+
+      .table th, .table td {
+          padding: 14px; /* Збільшено відступи в комірках */
+          text-align: center;
+          border: 1px solid #3A443F;
+          color: #E0E5E0; 
+      }
+
+      .table th {
+          background-color: #2E372E; 
+          color: white;
+          border-top: none;
+          font-weight: 700; /* Жирні заголовки таблиці */
+          font-size: 1.1rem; /* Збільшено розмір тексту заголовків таблиці */
+      }
+
+      .table td {
+          background-color: #59665B;
+          font-size: 1.05rem; /* Збільшено розмір тексту комірок */
+      }
+
+      .table tr:hover td {
+          background-color: #7C8D7B; 
+          cursor: default;
+      }
+
+      /* Стиль для графіка */
+      canvas {
+          width: 100% !important;
+          max-width: 800px;
+          margin: 0 auto;
+          display: block;
+          background-color: #4D584D; 
+          padding: 15px;
+          border-radius: 8px;
+          /* Додаємо тінь для "об'ємності" */
+          box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.6); 
+      }
+
+      /* Кнопки */
+      .btn-primary {
+          background-color: #4C784C; 
+          border: none;
+          color: white;
+          padding: 12px 25px; /* Збільшено розмір кнопки */
+          cursor: pointer;
+          font-size: 1.1rem; /* Збільшено розмір тексту кнопки */
+          border-radius: 5px;
+          transition: background-color 0.3s, transform 0.2s; /* Додано ефект натискання */
+          font-weight: 600;
+      }
+
+      .btn-primary:hover {
+          background-color: #3B5F3B; 
+          transform: translateY(-2px); /* Невеликий підйом при наведенні */
+      }
+      .btn-primary:active {
+          transform: translateY(0); /* Повернення при натисканні */
+          background-color: #2E472E;
+      }
+
+      /* Стилі для статусів */
+      .status-text {
+        font-weight: bold;
+      }
+      .status-ready { color: #8FBC8F; } 
+      .status-mission { color: #ADD8E6; } 
+      .status-maintenance { color: #FFD700; } 
+      .status-lost { color: #CD5C5C; } 
+      
+      /* Загальні відступи */
+      .mt-5 {
+          padding-top: 50px;
+      }
+
+      .mt-3 {
+          margin-top: 20px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container mt-5">
+      <!-- Заголовок дашборду --><h1>Дашборд парку БПЛА (UAS Fleet)</h1>
+
+      <!-- Секція для графіка --><h2>Розподіл за типом</h2>
+      <div>
+        <canvas id="uasTypeChart"></canvas>
+      </div>
+
+      <!-- Секція для таблиці --><h2>Список бортів</h2>
+      
+      <!-- Таблиця --><table class="table" id="uasTable">
+        <thead>
+          <tr>
+            <th>Борт. №</th>
+            <th>Назва системи</th>
+            <th>Дата введення</th>
+            <th>Тип</th>
+            <th>Статус</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Вміст генерується JS --></tbody>
+      </table>
+      
+      <!-- Кнопка --><div style="text-align: center; margin-top: 30px; margin-bottom: 30px;">
+        <button class="btn-primary" onclick="console.log('Оновлення даних ініційовано...');">Оновити дані</button>
+      </div>
+    </div>
+
+    <script>
+      // --- ЛОГІКА ДАШБОРДУ ---
+
+      const mockData = {
+        uasTypes: [
+          {
+            typeName: "Розвідники (MR)",
+            color: "#6B8E23", 
+            units: [
+              { id: "MR-101", name: "Shark", dateCommissioned: "2023-05-15", status: "Готовий" },
+              { id: "MR-102", name: "Shark", dateCommissioned: "2023-05-16", status: "На завданні" },
+              { id: "MR-103", name: "Лелека-100", dateCommissioned: "2023-03-10", status: "На обслуговуванні" },
+              { id: "MR-104", name: "Лелека-100", dateCommissioned: "2023-03-11", status: "Готовий" },
+            ],
+          },
+          {
+            typeName: "Ударні (Strike)",
+            color: "#4682B4", 
+            units: [
+              { id: "ST-001", name: "Punisher", dateCommissioned: "2023-09-01", status: "Готовий" },
+              { id: "ST-002", name: "Valkyrie", dateCommissioned: "2023-09-20", status: "Готовий" },
+              { id: "ST-003", name: "Punisher", dateCommissioned: "2023-10-01", status: "На обслуговуванні" },
+            ],
+          },
+          {
+            typeName: "FPV",
+            color: "#B8860B", 
+            units: [
+              { id: "FPV-501", name: "FPV 'Дикий'", dateCommissioned: "2024-01-10", status: "Готовий" },
+              { id: "FPV-502", name: "FPV 'Дикий'", dateCommissioned: "2024-01-10", status: "Готовий" },
+              { id: "FPV-503", name: "FPV 'Бобер'", dateCommissioned: "2024-01-11", status: "Втрачено" },
+              { id: "FPV-504", name: "FPV 'Бобер'", dateCommissioned: "2024-01-11", status: "На завданні" },
+              { id: "FPV-505", name: "FPV 'Дикий'", dateCommissioned: "2024-01-12", status: "Готовий" },
+              { id: "FPV-506", name: "FPV 'Бобер'", dateCommissioned: "2024-01-12", status: "Готовий" },
+            ],
+          },
+          {
+            typeName: "Інші (Гексакоптери)",
+            color: "#808080", 
+            units: [
+              { id: "HEX-01", name: "Вампір", dateCommissioned: "2023-11-01", status: "На завданні" },
+              { id: "HEX-02", name: "Вампір", dateCommissioned: "2023-11-02", status: "Готовий" },
+            ],
+          },
+        ],
+      };
+
+      function getStatusClass(status) {
+        switch (status) {
+          case "Готовий": return "status-ready";
+          case "На завданні": return "status-mission";
+          case "На обслуговуванні": return "status-maintenance";
+          case "Втрачено": return "status-lost";
+          default: return "";
+        }
+      }
+
+      // Заповнення таблиці
+      const uasTableBody = document
+        .getElementById("uasTable")
+        .getElementsByTagName("tbody")[0];
+
+      mockData.uasTypes.forEach((type) => {
+        type.units.forEach((unit) => {
+          const row = uasTableBody.insertRow();
+          const statusClass = getStatusClass(unit.status);
+
+          row.innerHTML = `
+            <td>${unit.id}</td>
+            <td>${unit.name}</td>
+            <td>${unit.dateCommissioned}</td>
+            <td>${type.typeName}</td>
+            <td class="status-text ${statusClass}">${unit.status}</td>
+          `;
+        });
+      });
+
+      // Побудова графіка
+      const typeNames = mockData.uasTypes.map((type) => type.typeName);
+      const typeCounts = mockData.uasTypes.map((type) => type.units.length);
+      const typeColors = mockData.uasTypes.map((type) => type.color);
+      
+      // Функція для створення градієнтних кольорів для "об'ємності"
+      function createGradient(ctx, chartArea, color) {
+        const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+        gradient.addColorStop(0, color);
+        gradient.addColorStop(0.5, color + 'CC'); // Трохи світліше в середині
+        gradient.addColorStop(1, color + 'AA'); // Ще світліше нагорі
+        return gradient;
+      }
+
+      const ctx = document.getElementById("uasTypeChart").getContext("2d");
+      const uasTypeChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: typeNames,
+          datasets: [
+            {
+              label: "Кількість бортів",
+              data: typeCounts,
+              backgroundColor: function(context) {
+                const chart = context.chart;
+                const {ctx, chartArea} = chart;
+                if (!chartArea) {
+                  // This case happens on initial chart load
+                  return typeColors[context.dataIndex];
+                }
+                return createGradient(ctx, chartArea, typeColors[context.dataIndex]);
+              },
+              borderColor: typeColors.map(color => color + 'CC'), // Рамка трохи темніша
+              borderWidth: 1,
+              borderRadius: 5, // Злегка заокруглені кути для стовпчиків
+            },
+          ],
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#A9A9A9',
+                        font: {
+                            size: 14, // Збільшено розмір легенди
+                            weight: 'bold'
+                        }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: '#3A443F', // Фон тултіпа
+                    titleColor: '#E0E5E0',
+                    bodyColor: '#E0E5E0',
+                    bodyFont: {
+                        size: 14
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: '#3A443F'
+                    },
+                    ticks: {
+                        color: '#A9A9A9',
+                        font: {
+                            size: 14, // Збільшено розмір підписів на осі Y
+                            weight: 'bold'
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        color: '#3A443F'
+                    },
+                    ticks: {
+                        color: '#A9A9A9',
+                        font: {
+                            size: 14, // Збільшено розмір підписів на осі X
+                            weight: 'bold'
+                        }
+                    }
+                }
+            }
+        }
+      });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>
